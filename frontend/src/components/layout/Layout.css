@@ -1,0 +1,34 @@
+/* =====================================
+   MAIN LAYOUT – GOVERNMENT WEBSITE
+   ===================================== */
+
+.app-container {
+  display: flex;
+  min-height: 100vh;
+  background: var(--background-base);
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  flex: 1;
+  padding: var(--size-lg);
+  background: var(--background-base);
+  overflow-y: auto;
+}
+
+/* Responsive Layout */
+@media (max-width: 768px) {
+
+  .app-container {
+    flex-direction: column;
+  }
+
+  .content {
+    padding: var(--size-md);
+  }
+}

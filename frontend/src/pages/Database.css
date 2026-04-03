@@ -1,0 +1,114 @@
+.database-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.database-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Sections */
+.db-section {
+  background: #ffffff;
+  border: 1px solid #ccc;
+  padding: 16px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.section-title {
+  font-size: 18px;
+  font-weight: 600;
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 6px;
+}
+
+/* Buttons */
+.clear-db-button {
+  padding: 8px 14px;
+  background: #b3261e;
+  color: #ffffff;
+  border: none;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.clear-db-button:disabled {
+  background: #aaa;
+}
+
+/* Overview Grid */
+.db-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.db-card {
+  border: 1px solid #ccc;
+  padding: 12px;
+  background: #ffffff;
+}
+
+.db-card-label {
+  font-size: 13px;
+  color: #555;
+}
+
+.db-card-value {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Models */
+.models-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.model-card {
+  border: 1px solid #ccc;
+  padding: 14px;
+  background: #ffffff;
+}
+
+.model-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.model-description {
+  font-size: 14px;
+  color: #555;
+}
+
+/* Config */
+.config-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.config-item {
+  border: 1px solid #ccc;
+  padding: 12px;
+}
+
+.config-label {
+  font-size: 13px;
+  color: #555;
+}
+
+.config-value {
+  font-size: 14px;
+  font-weight: 500;
+}

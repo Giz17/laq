@@ -1,0 +1,82 @@
+/* =====================================
+   SIDEBAR / NAVIGATION – GOVERNMENT STYLE
+   ===================================== */
+
+.sidebar {
+  width: 220px;
+  background: #f5f5f5;
+  border-right: 1px solid var(--border-color);
+  padding: var(--size-md);
+}
+
+.logo {
+  font-size: 16px;
+  font-weight: var(--font-bold);
+  color: var(--foreground-color);
+  text-align: center;
+  margin-bottom: var(--size-md);
+}
+
+.nav-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nav-item {
+  padding: 10px;
+  font-size: 14px;
+  color: var(--foreground-color);
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  text-decoration: none;
+}
+
+.nav-item:hover {
+  background: #eeeeee;
+}
+
+.nav-item.active {
+  background: var(--accent-primary);
+  color: #ffffff;
+  font-weight: var(--font-medium);
+}
+
+/* Remove app-style UI */
+.nav-item-icon,
+.pro-badge {
+  display: none;
+}
+
+.nav-item-label {
+  font-size: 14px;
+}
+
+/* Account Section */
+.account-section {
+  margin-top: var(--size-lg);
+  padding-top: var(--size-sm);
+  border-top: 1px solid var(--border-color);
+}
+
+.account-avatar {
+  font-size: 14px;
+  background: none;
+  border: none;
+  color: var(--foreground-color);
+  cursor: default;
+}
+
+/* Mobile View */
+@media (max-width: 768px) {
+
+  .sidebar {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .nav-items {
+    flex-direction: column;
+  }
+}
