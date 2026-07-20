@@ -10,10 +10,10 @@ function Sidebar() {
 
   const navItems = [
     { path: '/', label: 'Dashboard' },
-    { path: '/search', label: 'Search LAQs' },
-    { path: '/chat', label: 'LAQ Assistant' },
+    { path: '/chat', label: 'Ask LAQ' },
     { path: '/upload', label: 'LAQ Intake' },
     { path: '/manual-entry', label: 'Manual Entry' },
+    { path: '/annexure-upload', label: 'Upload Annexures' },
     { path: '/database', label: 'LAQ Repository' },
     { path: '/validation', label: 'Validation' },
   ]

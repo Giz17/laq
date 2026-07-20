@@ -41,18 +41,15 @@ class ValidationService:
             laq_results = self.db.collection.get(
                 where={
                     "$and": [
-                        {"laq_num": str(laq_number)},
+                        {"laq_number": str(laq_number)},
                         {"pdf": pdf_name},
-                        {"type": {"$ne": "annexure"}},  # Exclude annexures
                     ]
                 },
                 include=["metadatas", "documents"],
             )
 
-            # Get available annexures for this LAQ
-            annexure_results = self.db.get_annexures_for_laq(laq_number)
-
-            # Extract referenced annexures from LAQ answers
+            # Note: Annexures are now handled by external service, not stored locally.
+            # All referenced_annexures metadata is extracted from LAQ answers.
             referenced_annexures = set()
             for metadata in laq_results.get("metadatas", []):
                 refs = metadata.get("referenced_annexures", "[]")
@@ -60,46 +57,33 @@ class ValidationService:
                     refs_list = json.loads(refs)
                     for ref in refs_list:
                         referenced_annexures.add(self._normalize_annexure_label(ref))
-
                 except (json.JSONDecodeError, TypeError):
                     pass
 
-            # Extract available annexure labels
+            # Locally stored annexures are empty (handled by external service)
             available_annexures = set()
-            for metadata in annexure_results.get("metadatas", []):
-                label = metadata.get("annexure_label", "")
-                if label:
-                    available_annexures.add(self._normalize_annexure_label(label))
 
-            # Check for missing annexures
-            missing_annexures = referenced_annexures - available_annexures
-
-            # Check for unreferenced annexures
-            unreferenced_annexures = available_annexures - referenced_annexures
+            # All referenced annexures are considered missing (external service handles them)
+            missing_annexures = referenced_annexures
 
             return {
                 "laq_number": laq_number,
                 "pdf_name": pdf_name,
                 "total_laq_documents": len(laq_results.get("metadatas", [])),
-                "total_annexures": len(annexure_results.get("metadatas", [])),
+                "total_annexures": 0,  # Handled externally
                 "referenced_annexures": sorted(list(referenced_annexures)),
                 "available_annexures": sorted(list(available_annexures)),
                 "missing_annexures": sorted(list(missing_annexures)),
-                "unreferenced_annexures": sorted(list(unreferenced_annexures)),
+                "unreferenced_annexures": [],
                 "validation_status": (
                     "valid"
-                    if not missing_annexures and not unreferenced_annexures
-                    else "invalid"
+                    if not missing_annexures
+                    else "valid_with_external_annexures"
                 ),
                 "issues": [
                     (
-                        f"Missing annexure(s): {', '.join(sorted(missing_annexures))}"
+                        f"Annexures referenced (handled by external service): {', '.join(sorted(missing_annexures))}"
                         if missing_annexures
-                        else None
-                    ),
-                    (
-                        f"Unreferenced annexure(s): {', '.join(sorted(unreferenced_annexures))}"
-                        if unreferenced_annexures
                         else None
                     ),
                 ],
@@ -107,13 +91,8 @@ class ValidationService:
                     issue
                     for issue in [
                         (
-                            f"Missing annexure(s): {', '.join(sorted(missing_annexures))}"
+                            f"Annexures referenced (handled by external service): {', '.join(sorted(missing_annexures))}"
                             if missing_annexures
-                            else None
-                        ),
-                        (
-                            f"Unreferenced annexure(s): {', '.join(sorted(unreferenced_annexures))}"
-                            if unreferenced_annexures
                             else None
                         ),
                     ]
@@ -148,9 +127,9 @@ class ValidationService:
             Summary validation report
         """
         try:
-            # Get all LAQ documents (excluding annexures)
+            # Get all LAQ documents
             all_results = self.db.collection.get(
-                where={"type": {"$ne": "annexure"}}, include=["metadatas"]
+                include=["metadatas"]
             )
 
             # Group by LAQ number and PDF
@@ -190,7 +169,10 @@ class ValidationService:
             raise ValidationError(f"Error during bulk validation: {e}")
 
     def get_annexure_usage_stats(self) -> Dict:
-        """Get statistics about annexure usage across all LAQs.
+        """Get statistics about annexure references in LAQs.
+        
+        Note: Annexures are now handled by external service.
+        This returns statistics about references only.
 
         Returns:
             Usage statistics
@@ -198,7 +180,7 @@ class ValidationService:
         try:
             # Get all LAQ documents
             laq_results = self.db.collection.get(
-                where={"type": {"$ne": "annexure"}}, include=["metadatas"]
+                include=["metadatas"]
             )
 
             # Count annexure references
@@ -215,29 +197,16 @@ class ValidationService:
                 except (json.JSONDecodeError, TypeError):
                     pass
 
-            # Get available annexures
-            annexure_results = self.db.collection.get(
-                where={"type": "annexure"}, include=["metadatas"]
-            )
-
-            available_annexures = set()
-            for metadata in annexure_results.get("metadatas", []):
-                label = metadata.get("annexure_label", "")
-                if label:
-                    available_annexures.add(self._normalize_annexure_label(label))
-
+            # Note: Local annexures no longer stored. All annexures handled externally.
             return {
-                "total_annexure_documents": len(annexure_results.get("metadatas", [])),
-                "unique_annexure_labels": len(available_annexures),
+                "total_annexure_documents": 0,  # Handled externally
+                "unique_annexure_labels": len(annexure_usage),
                 "total_references_in_laqs": total_references,
                 "unique_referenced_annexures": len(annexure_usage),
                 "annexure_usage_breakdown": dict(sorted(annexure_usage.items())),
-                "unreferenced_annexures": sorted(
-                    list(available_annexures - set(annexure_usage.keys()))
-                ),
-                "referenced_but_missing": sorted(
-                    list(set(annexure_usage.keys()) - available_annexures)
-                ),
+                "unreferenced_annexures": [],
+                "referenced_but_missing": [],
+                "note": "Annexures are managed by external service",
             }
 
         except DatabaseError as e:

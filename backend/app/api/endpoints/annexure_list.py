@@ -12,7 +12,9 @@ router = APIRouter()
 async def list_annexures(laq_number: str = Query(..., alias="laq_number")) -> dict:
     """List stored annexures for a given LAQ number.
 
-    Returns metadata and full text so clients can verify availability.
+    NOTE: Annexure storage has been moved to external service.
+    This endpoint returns empty results for backward compatibility.
+    Use /api/laq/annexure-followup endpoint for annexure queries.
     """
     try:
         config = Config()

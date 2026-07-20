@@ -42,14 +42,12 @@ async def upload_pdf(file: UploadFile = File(...)):
     if not file.filename.lower().endswith(allowed_exts):
         raise HTTPException(status_code=400, detail="Only PDF or Word files are allowed (.pdf, .doc, .docx)")
 
-    # Create upload directory if not exists
-    upload_dir = Path("./uploads")
-    upload_dir.mkdir(exist_ok=True)
-
-    # Save uploaded file temporarily
-    file_path = upload_dir / file.filename
+    # We'll save the file after extracting LAQ number
+    # Store temporarily for processing
+    temp_file_path = Path("./uploads/temp") / file.filename
+    temp_file_path.parent.mkdir(parents=True, exist_ok=True)
     try:
-        with file_path.open("wb") as buffer:
+        with temp_file_path.open("wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to save file: {str(e)}")
@@ -79,7 +77,7 @@ async def upload_pdf(file: UploadFile = File(...)):
                 )
 
         # Process PDF (with caching if enabled)
-        laq_data = pdf_processor.process_pdf(str(file_path))
+        laq_data = pdf_processor.process_pdf(str(temp_file_path))
 
         # Prepare metadata for enhanced embeddings
         laq_metadata = {
@@ -104,6 +102,17 @@ async def upload_pdf(file: UploadFile = File(...)):
             use_enhanced_context=config.use_enhanced_context,
         )
 
+        # Move file to permanent storage location by LAQ number
+        laq_number = laq_data.laq_number
+        permanent_dir = Path(f"./uploads/{laq_number}")
+        permanent_dir.mkdir(parents=True, exist_ok=True)
+        permanent_file_path = permanent_dir / file.filename
+        
+        try:
+            shutil.move(str(temp_file_path), str(permanent_file_path))
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Failed to store file: {str(e)}")
+        
         # Store in database
         laq_data_dict = {
             'pdf_title': laq_data.pdf_title,
@@ -113,7 +122,7 @@ async def upload_pdf(file: UploadFile = File(...)):
             'date': laq_data.date,
             'minister': laq_data.minister,
             'attachments': [],  # Empty list - attachments are at QA pair level
-            'reply_document_path': str(file_path),  # Store the uploaded file path
+            'reply_document_path': str(permanent_file_path),  # Store the permanent file path
             'qa_pairs': qa_pairs_dict
         }
 
@@ -144,9 +153,9 @@ async def upload_pdf(file: UploadFile = File(...)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Unexpected error: {str(e)}")
     finally:
-        # Clean up uploaded file
-        if file_path.exists():
-            file_path.unlink()
+        # Clean up temp file if it still exists
+        if temp_file_path.exists():
+            temp_file_path.unlink()
 
 
 def _extract_annexure_label_from_filename(filename: str) -> str:

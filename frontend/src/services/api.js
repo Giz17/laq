@@ -184,4 +184,15 @@ export const confirmAndStore = async (laqData, storedDirectory) => {
   return response.data;
 };
 
+// Validation API
+export const getValidationSummary = async () => {
+  const response = await api.get('/api/validation/all');
+  return response.data;
+};
+
+export const getValidationStats = async () => {
+  const response = await api.get('/api/validation/stats');
+  return response.data;
+};
+
 export default api;

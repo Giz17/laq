@@ -7,9 +7,12 @@ __pycache__/
 venv/
 env/
 ENV/
+.venv/
 *.egg-info/
 dist/
 build/
+.mypy_cache/
+.ruff_cache/
 
 # Database
 laq_db/
@@ -19,6 +22,9 @@ laq_db/
 # Environment
 .env
 .env.local
+.env.development.local
+.env.test.local
+.env.production.local
 
 # IDE
 .vscode/
@@ -43,16 +49,24 @@ frontend/dist/
 frontend/build/
 frontend/.env
 frontend/.env.local
+frontend/.env.development.local
+frontend/.env.test.local
+frontend/.env.production.local
+.eslintcache
 
 # Logs
 *.log
 logs/
+backend/1.7.0
+backend/2.0.0
 
 # Testing
 .pytest_cache/
 .coverage
 htmlcov/
 .tox/
+coverage/
+.vitest/
 
 # Temporary files
 *.tmp

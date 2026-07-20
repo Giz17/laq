@@ -8,7 +8,6 @@ from typing import List
 from app.services.config import Config
 from app.services.embeddings import EmbeddingService
 from app.services.database import LAQDatabase, DatabaseError
-from app.services.excel_processor import ExcelProcessor, ExcelProcessingError
 
 router = APIRouter()
 
@@ -98,7 +97,6 @@ async def manual_entry(request: Request):
     config = Config()
     embed_service = EmbeddingService(config)
     db = LAQDatabase(config)
-    excel_processor = ExcelProcessor()
 
     laq_title = payload.get("title")
     laq_type = payload.get("laq_type")
@@ -177,81 +175,42 @@ async def manual_entry(request: Request):
                     continue
 
                 p = Path(file_path)
-                if p.suffix.lower() in (".xls", ".xlsx", ".csv"):
-                    try:
-                        annex = excel_processor.process_excel(str(p))
-                        # Convert annexure content to text and chunk
-                        full_text = annex.to_text(max_chars=None)
-                        chunks = chunk_text(full_text, max_chars=1000)
-
-                        # For each chunk, create metadata including question/answer
-                        texts = []
-                        metas = []
-                        ids = []
-                        for ci, chunk in enumerate(chunks, start=1):
-                            doc_text = chunk
-                            meta = {
-                                "source": "manual_annexure",
-                                "laq_title": laq_title,
-                                "laq_type": laq_type,
-                                "laq_number": str(laq_number),
-                                "mla_name": mla_name,
-                                "date": date,
-                                "minister": minister,
-                                "question": question[: config.metadata_max_length],
-                                "answer": text[: config.metadata_max_length],
-                                "annexure_file": annex.file_name,
-                                "annexure_sheet": annex.sheets[0]["name"] if annex.sheets else "",
-                                "qa_index": qa_index,
-                            }
-                            texts.append(doc_text)
-                            metas.append(meta)
-                            ids.append(f"manual_{laq_number}_{qa_index}_annex_{p.stem}_{ci}")
-
-                        # Create embeddings batch
-                        embeddings = embed_service.embed_batch([f"{t}" for t in texts])
-
-                        # Add to collection using collection.add
-                        try:
-                            db.collection.add(ids=ids, embeddings=embeddings, metadatas=metas, documents=texts)
-                            stored_docs += len(ids)
-                            diagnostics["stored_ids"].extend(ids)
-                        except Exception as e:
-                            diagnostics["skipped"].append({"ids": ids, "reason": str(e)})
-
-                    except ExcelProcessingError as e:
-                        logger.warning(f"Failed to process excel {fname}: {e}")
-                        continue
-                else:
-                    # For non-excel annexures, store a small metadata entry referencing file
-                    content_text = f"Annexure reference: {fname}"
-                    metadata = {
-                        "source": "manual_annexure_ref",
-                        "laq_title": laq_title,
-                        "laq_type": laq_type,
-                        "laq_number": str(laq_number),
-                        "mla_name": mla_name,
-                        "date": date,
-                        "minister": minister,
-                        "question": question[: config.metadata_max_length],
-                        "answer": text[: config.metadata_max_length],
-                        "annexure_file": fname,
-                        "qa_index": qa_index,
-                    }
-                    emb = embed_service.embed_text(content_text)
-                    doc_id = f"manual_{laq_number}_{qa_index}_file_{p.stem}"
-                    if db._id_exists(doc_id):
-                        suffix = 1
-                        base = doc_id
-                        while db._id_exists(f"{base}_{suffix}"):
-                            suffix += 1
-                        doc_id = f"{base}_{suffix}"
-                    try:
-                        db.collection.add(ids=[doc_id], embeddings=[emb], metadatas=[metadata], documents=[content_text])
-                        stored_docs += 1
-                        diagnostics["stored_ids"].append(doc_id)
-                    except Exception as e:
-                        diagnostics["skipped"].append({"id": doc_id, "reason": str(e)})
+                # Annexure parsing has moved to external service; keep local manual flow by storing
+                # lightweight file references so chat/search can still surface attachment context.
+                content_text = f"Annexure reference: {fname}"
+                metadata = {
+                    "source": "manual_annexure_ref",
+                    "laq_title": laq_title,
+                    "laq_type": laq_type,
+                    "laq_number": str(laq_number),
+                    "mla_name": mla_name,
+                    "date": date,
+                    "minister": minister,
+                    "question": question[: config.metadata_max_length],
+                    "answer": text[: config.metadata_max_length],
+                    "annexure_file": fname,
+                    "annexure_extension": p.suffix.lower(),
+                    "qa_index": qa_index,
+                }
+                emb = embed_service.embed_text(content_text)
+                doc_id = f"manual_{laq_number}_{qa_index}_file_{p.stem}"
+                if db._id_exists(doc_id):
+                    suffix = 1
+                    base = doc_id
+                    while db._id_exists(f"{base}_{suffix}"):
+                        suffix += 1
+                    doc_id = f"{base}_{suffix}"
+                try:
+                    db.collection.add(
+                        ids=[doc_id],
+                        embeddings=[emb],
+                        metadatas=[metadata],
+                        documents=[content_text],
+                    )
+                    stored_docs += 1
+                    diagnostics["stored_ids"].append(doc_id)
+                except Exception as e:
+                    diagnostics["skipped"].append({"id": doc_id, "reason": str(e)})
 
     try:
         # Iterate top-level questions

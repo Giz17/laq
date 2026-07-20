@@ -126,59 +126,14 @@ class LAQDatabase:
 
         return 0
 
-    def store_annexure(
-        self,
-        laq_number: str,
-        pdf_name: str,
-        annexure_label: str,
-        content_text: str,
-        embedding: List[float],
-        extra_meta: Optional[Dict] = None,
-    ) -> str:
-        """Store annexure content as a separate document in the collection.
-
-        Returns the stored document ID.
-
-        Raises DatabaseError if insertion fails.
-        """
-        try:
-            base_id = f"{Path(pdf_name).stem}_{laq_number}_annex_{annexure_label.replace(' ', '_')}"
-            doc_id = base_id
-            # Ensure uniqueness
-            i = 1
-            while self._id_exists(doc_id):
-                i += 1
-                doc_id = f"{base_id}_{i}"
-
-            metadata = {
-                "pdf": pdf_name,
-                "laq_number": str(laq_number),
-                "type": "annexure",
-                "annexure_label": annexure_label,
-            }
-            if extra_meta:
-                metadata.update(extra_meta)
-
-            self.collection.add(
-                ids=[doc_id],
-                embeddings=[embedding],
-                metadatas=[metadata],
-                documents=[content_text],
-            )
-            return doc_id
-        except Exception as e:
-            raise DatabaseError(f"Failed to store annexure: {e}") from e
-
     def get_annexures_for_laq(self, laq_number: str) -> Dict:
-        """Retrieve annexure documents for the given LAQ number."""
-        try:
-            where_clause = {"$and": [{"laq_number": str(laq_number)}, {"type": "annexure"}]}
-            return self.collection.get(
-                where=where_clause,
-                include=["metadatas", "documents"],
-            )
-        except Exception as e:
-            raise DatabaseError(f"Failed to fetch annexures: {e}") from e
+        """Retrieve annexure documents for the given LAQ number.
+        
+        NOTE: Annexure storage is now handled by external service.
+        This method returns empty results for backward compatibility.
+        """
+        # Return empty result - annexures are managed externally
+        return {"ids": [], "metadatas": [], "documents": []}
 
     def _extract_annexure_labels(self, text: str) -> List[str]:
         """Heuristically extract annexure labels from text.

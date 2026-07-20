@@ -285,9 +285,16 @@ ANSWER:"""
         if not referenced:
             return {"preview": [], "full": []}
 
+        # Note: Annexures are now handled by external service.
+        # Local storage returns empty. Use external annexure-followup endpoint for table queries.
         try:
             annexures = self.db.get_annexures_for_laq(laq_number)
         except Exception:
+            return {"preview": [], "full": []}
+        
+        # If no local annexures found (which is expected), return empty
+        # Users should use /api/laq/annexure-followup endpoint for annexure queries
+        if not annexures.get("metadatas", []):
             return {"preview": [], "full": []}
 
         def _norm(label: str) -> str:

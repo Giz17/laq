@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { getValidationSummary, getValidationStats } from '../services/api';
 import './Validation.css';
 
 const Validation = () => {
@@ -18,19 +19,11 @@ const Validation = () => {
       setError(null);
 
       // Load validation summary
-      const summaryResponse = await fetch('http://localhost:8000/api/validation/all');
-      if (!summaryResponse.ok) {
-        throw new Error('Failed to load validation summary');
-      }
-      const summaryData = await summaryResponse.json();
+      const summaryData = await getValidationSummary();
       setValidationSummary(summaryData);
 
       // Load usage statistics
-      const statsResponse = await fetch('http://localhost:8000/api/validation/stats');
-      if (!statsResponse.ok) {
-        throw new Error('Failed to load usage statistics');
-      }
-      const statsData = await statsResponse.json();
+      const statsData = await getValidationStats();
       setUsageStats(statsData);
 
     } catch (err) {
