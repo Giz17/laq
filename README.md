@@ -18,7 +18,7 @@ LAQ RAG provides:
 ## 🏗️ Architecture
 
 ```
-minimal-local-RAG/
+laq/
 ├── frontend/              # React + Vite web application
 │   ├── src/
 │   │   ├── components/   # React components
@@ -35,12 +35,11 @@ minimal-local-RAG/
 │   │   └── services/    # Business logic
 │   └── requirements.txt
 │
-├── docs/                 # Documentation
-│   ├── CLAUDE.md        # Development guide
-│   ├── DESIGN_GUIDE.md  # Design system
-│   └── STYLE_GUIDE.md   # UI style guide
-│
-└── sample_pdfs/         # Sample LAQ PDFs
+└── docs/                 # Documentation
+    ├── ARCHITECTURE.md   # System Architecture
+    ├── DESIGN_GUIDE.md   # Design system
+    ├── PERFORMANCE_IMPROVEMENTS.md # Performance optimizations
+    └── STYLE_GUIDE.md    # UI style guide
 ```
 
 ## 🚀 Tech Stack
@@ -115,7 +114,6 @@ docker-compose up -d
 # API Docs: http://localhost:8000/api/docs
 ```
 
-See [README.DOCKER.md](README.DOCKER.md) for complete Docker documentation, troubleshooting, and advanced usage.
 
 ---
 
@@ -124,7 +122,6 @@ See [README.DOCKER.md](README.DOCKER.md) for complete Docker documentation, trou
 ### 1. Clone Repository
 ```bash
 git clone <repository-url>
-cd minimal-local-RAG
 ```
 
 ### 2. Backend Setup
@@ -167,7 +164,7 @@ cp .env.example .env
 ```bash
 cd backend
 source venv/bin/activate  # Activate venv
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8001   # Run Annexure_Support on port 8000
 ```
 
 Backend will be available at:
@@ -191,21 +188,22 @@ Frontend will be available at:
 
 ## 📚 API Endpoints
 
-### Upload
-- `POST /api/upload/` - Upload and process LAQ PDF
+### 📤 Upload & Intake
+- `POST /api/upload/` - Upload and process a new LAQ document (PDF).
+- `POST /api/manual-entry/` - Manually create a new LAQ entry.
+- `GET /api/manual-entry/{id}` - Fetch manual entry details.
+- `PUT /api/manual-entry/{id}` - Update a manual entry.
+- `DELETE /api/manual-entry/{id}` - Delete a manual entry.
 
-### Search
-- `POST /api/search/` - Semantic search on LAQs
-  ```json
-  {
-    "query": "education budget",
-    "top_k": 5,
-    "threshold": 0.6
-  }
-  ```
+### 📎 Annexures
+- `GET /api/annexure/` - List all uploaded annexures.
+- `POST /api/annexure/upload` - Upload an annexure file.
+- `POST /api/laq/link` - Link an annexure to a specific LAQ.
+- `POST /api/laq/unlink` - Unlink an annexure from a specific LAQ.
 
-### Chat
-- `POST /api/chat/` - Chat with LAQ knowledge base
+### 🔍 Search & Chat
+- `POST /api/search/` - Run semantic search queries across LAQs.
+- `POST /api/chat/` - Conversational RAG chat with context references.
   ```json
   {
     "question": "What is the education budget?",
@@ -213,26 +211,28 @@ Frontend will be available at:
   }
   ```
 
-### Database
-- `GET /api/database/info` - Get database information
+### 🔬 Validation
+- `GET /api/validation/` - Fetch discrepancy reports between AI-extracted and manual data.
+- `POST /api/validation/verify` - Verify and accept extraction corrections.
 
-### Health
-- `GET /api/health` - Health check endpoint
+### 🗄️ Database & Dashboard
+- `GET /api/database/info` - Get database statistics and collection information.
+- `POST /api/database/clear` - Clear database contents.
+- `GET /api/dashboard/stats` - Fetch overall system statistics and counts.
+- `GET /api/health` - Check health status of Ollama and Vector DB.
 
 ## 🎨 Features
 
 ### ✅ Implemented
-- 🏠 **Dashboard:** Overview with database stats
-- 🔍 **Search:** Semantic search with similarity scores
-- 📊 **Database Info:** View collection statistics
-- 🎨 **Dark Mode UI:** Following Perplexity Pro design system
-- 📱 **Responsive:** Mobile-friendly interface
-
-### 🚧 Coming Soon
-- 💬 **Chat Interface:** Full conversational UI
-- 📤 **Drag & Drop Upload:** PDF upload with progress
-- 📈 **Analytics:** Usage statistics and insights
-- 🔐 **Authentication:** User management (optional)
+- 🏠 **Dashboard:** High-level metrics showing total questions, parsed vs manual status, validation progress, and database stats.
+- 💬 **Ask LAQ (Chat):** Full conversational chat interface with highlightable source citations, powered by local LLMs.
+- 📤 **LAQ Intake (Upload):** Drag-and-drop file uploader with real-time logging and extraction status.
+- 📝 **Manual Entry:** Structured web form to manually register new legislative questions or edit existing records.
+- 📎 **Upload Annexures:** Auxiliary document uploader with tools to link/unlink support files to parent LAQs.
+- 🔍 **Validation Pipeline:** Compare AI-extracted question details with manual entry values, highlighting mismatches for review and approval.
+- 🗄️ **LAQ Repository (Database):** Table interface to browse, filter, inspect, clear, or export the stored questions.
+- 🎨 **Dark Mode UI:** Premium government-style Dark Mode design following the Perplexity Pro-inspired design system.
+- 📱 **Responsive Layout:** Mobile-friendly and tablet-friendly responsive UI.
 
 ## 🧪 Testing
 
@@ -248,34 +248,33 @@ pytest tests/ --cov=app --cov-report=html
 ### Frontend Tests
 ```bash
 cd frontend
-npm test  # Coming soon
+npm test
 ```
 
 ## 📖 Usage Guide
 
 ### 1. Upload LAQ PDF
-- Navigate to Upload page
-- Select PDF file
-- System will:
-  - Extract Q&A pairs
-  - Generate embeddings
-  - Store in vector database
+- Navigate to **LAQ Intake** page.
+- Drag and drop or browse to select your PDF.
+- The system uses Docling to automatically parse the PDF, extract structured Q&A content, generate embeddings, and index it.
 
-### 2. Search LAQs
-- Navigate to Search page
-- Enter search query
-- View results with similarity scores
-- See metadata (LAQ number, minister, date)
+### 2. Manual Entry
+- If a document is scanned or needs manual insertion, navigate to **Manual Entry**.
+- Fill out the form fields (Question Number, Date, Minister, Subject, Question & Answer text) and submit.
 
-### 3. Chat with LAQs
-- Navigate to Chat page
-- Ask questions in natural language
-- Get answers with source citations
+### 3. Upload & Link Annexures
+- Go to the **Upload Annexures** page.
+- Upload supporting annexure documents (PDFs/Images).
+- Select a target LAQ and link the uploaded annexure to associate them.
 
-### 4. View Database Info
-- Navigate to Database page
-- See collection statistics
-- View configuration
+### 4. Verify & Validate Data
+- Open the **Validation** page.
+- The system highlights fields where AI-extracted details mismatch your manual entry records.
+- Make corrections or approve the discrepancies to synchronize your records.
+
+### 5. Chat & Retrieve Information
+- Navigate to **Ask LAQ**.
+- Ask natural language questions; the system retrieves relevant context, lists citations, and provides answers.
 
 ## 🔧 Configuration
 
@@ -290,6 +289,11 @@ OLLAMA_BASE_URL=http://localhost:11434
 LLM_MODEL=mistral
 EMBEDDING_MODEL=nomic-embed-text
 
+# External Annexure Service
+ANNEXURE_API_BASE_URL=
+ANNEXURE_API_TIMEOUT_SECONDS=60
+ANNEXURE_API_TOKEN=
+
 # RAG Settings
 TOP_K=5
 SIMILARITY_THRESHOLD=0.6
@@ -298,24 +302,27 @@ TEMPERATURE=0.1
 
 ### Frontend (.env)
 ```bash
-VITE_API_BASE_URL=http://localhost:8000
+VITE_API_BASE_URL=http://localhost:8001
 ```
 
 ## 📁 Project Structure Details
 
 ### Backend Services
-- **config.py:** Configuration management
-- **database.py:** ChromaDB operations
-- **embeddings.py:** Embedding generation
-- **pdf_processor.py:** PDF processing pipeline
-- **rag.py:** Search and chat logic
+- **config.py:** Configuration settings and environment parsing.
+- **database.py:** ChromaDB operations (vector creation, retrieval, deletion).
+- **embeddings.py:** Local embeddings generation helper.
+- **pdf_processor.py:** Extracts structured Q&A data from uploaded PDFs using Docling.
+- **rag.py:** Search, context retrieval, and conversational LLM reasoning.
+- **validation.py:** Handles discrepancy validation checks between manual entries and AI-parsed outputs.
 
 ### Frontend Pages
-- **Dashboard:** Overview and quick actions
-- **Search:** Semantic search interface
-- **Chat:** Conversational interface (coming soon)
-- **Upload:** PDF upload (coming soon)
-- **Database:** Database information (coming soon)
+- **Dashboard:** Main workspace showing system KPIs and general health.
+- **Chat (`Ask LAQ`):** Interface for querying the knowledge base with instant responses and citations.
+- **Upload (`LAQ Intake`):** Real-time drag-and-drop ingestion page.
+- **ManualLAQEntry:** Advanced form to input or edit legislative question details.
+- **AnnexureUpload:** Supporting document manager to link files to specific questions.
+- **Database (`LAQ Repository`):** Repository viewer with clearing and data exploration options.
+- **Validation:** Visual comparison screen for matching and correcting data discrepancies.
 
 ## 🎨 Design System
 
@@ -378,7 +385,7 @@ npm install
 ```
 
 ### CORS Errors
-- Ensure backend is running on port 8000
+- Ensure backend is running on port 8001
 - Check CORS configuration in `backend/app/main.py`
 - Verify `VITE_API_BASE_URL` in frontend `.env`
 
